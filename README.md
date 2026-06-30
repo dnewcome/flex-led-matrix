@@ -8,9 +8,12 @@ The goal: replace fiddly LED *strips* with flat, 2D, **grid-registered** flexibl
 
 The baseline panel is **8×32 = 256 pixels**, **160 × 40 mm**, 5 mm pitch, 2-layer flex, WS2812B-2020-class integrated pixels. Every dimension is a parameter (`gen/generate.py`) — change rows/cols/pitch/LED and re-price instantly.
 
-| Full addressable grid | Flex profile |
+### The actual board
+
+The PCBA is generated in code with [**tscircuit**](https://tscircuit.com) from the real JLCPCB parts (WS2812B-2020 `C965555` + 100 nF 0402 `C1525`). These are 3D views straight from the manufacturers' CAD models — `tscircuit/index.tsx` → `tsci export -f glb`:
+
+| ![PCBA top](out/renders/pcba_top.png) | ![PCBA angle](out/renders/pcba_angle.png) |
 |---|---|
-| ![grid](out/renders/grid.png) | ![profile](out/renders/profile.png) |
 
 ---
 
@@ -46,8 +49,6 @@ Two things this killed dead as cost levers:
 - **The FPC fixture is trivial** — $49.25 *total*, not the ~$189 we feared.
 
 ## 3. Where the money actually goes
-
-![cost breakdown — LEDs dominate](out/renders/profile.png)
 
 **LEDs + caps are 81% of the board.** Everything else — fab, assembly, fixtures, setup — is a flat **~$2.31/board** that you cannot meaningfully optimize. So there is exactly **one** cost lever worth pulling: **the LED unit price.**
 
@@ -140,8 +141,9 @@ gen/generate.py      calibrated cost model → BOM.csv, CPL.csv, fab-params, cos
 gen/sweep.py         cost-sensitivity sweep across LED price / pitch / layers
 gen/density.py       inverse solver: $budget + board size → max pixel density (addressable vs HUB75)
 gen/kicad_board.py   emits a KiCad board (placement) → Gerbers/drill/CPL via kicad-cli
-gen/render_model.py  builds the curved, lit GLB (trimesh)
-gen/blender_panel.py photoreal render (headless Blender, GPU, emissive pixels)
+gen/render_model.py  builds the curved, lit GLB (trimesh) for the hero render
+gen/blender_panel.py photoreal render (headless Blender, GPU; --studio for the PCBA, --emit for glow)
+tscircuit/index.tsx  the PCBA in code (real JLCPCB parts) → 3D models → `tsci export -f glb`
 out/                 generated artifacts: bom.csv, cpl.csv, jlc_gerbers.zip, renders/, …
 ```
 
@@ -156,8 +158,12 @@ python3 gen/density.py      # see $/budget → pixels
 Regenerate the renders:
 
 ```bash
+# stylized hero (curved, lit)
 python3 gen/render_model.py
 LC_ALL=C LANG=C blender -b -P gen/blender_panel.py -- out/renders/panel.glb out/renders/hero.png --emit 18
+# real PCBA from tscircuit
+(cd tscircuit && npx tsci export -f glb index.tsx -o ../out/renders/pcba.glb)
+LC_ALL=C LANG=C blender -b -P gen/blender_panel.py -- out/renders/pcba.glb out/renders/pcba_top.png --studio --az 30 --el 34
 ```
 
 ---

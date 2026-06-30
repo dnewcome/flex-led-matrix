@@ -9,12 +9,13 @@ from mathutils import Vector, Matrix
 def argv():
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     o = {"inp": a[0], "out": a[1], "samples": 200, "res": 1500,
-         "az": 34.0, "el": 18.0, "emit": 14.0}
+         "az": 34.0, "el": 18.0, "emit": 14.0, "studio": False}
     i = 2
     while i < len(a):
         k = a[i]
         if k in ("--samples", "--res"): o[k[2:]] = int(a[i + 1]); i += 2
         elif k in ("--az", "--el", "--emit"): o[k[2:]] = float(a[i + 1]); i += 2
+        elif k == "--studio": o["studio"] = True; i += 1
         else: i += 1
     return o
 
@@ -54,13 +55,15 @@ def main():
         if bsdf and m.name.startswith("led"):
             bsdf.inputs["Emission Strength"].default_value = o["emit"]
 
-    # moody studio: low ambient so emission dominates, soft rim/fill for the black board
+    # studio: bright neutral for a real PCB beauty shot; else moody (emission dominates)
+    wc, ws, kE, fE, rE = ((0.42, 0.44, 0.48), 0.85, 20, 8, 12) if o["studio"] \
+        else ((0.018, 0.02, 0.028), 0.35, 7, 3, 9)
     w = bpy.data.worlds.new("W"); sc.world = w; w.use_nodes = True
     bg = w.node_tree.nodes["Background"]
-    bg.inputs[0].default_value = (0.018, 0.02, 0.028, 1.0); bg.inputs[1].default_value = 0.35
-    area("key", center + Vector((radius, -radius * 1.3, radius * 1.7)), radius * radius * 7, radius * 2.4, center)
-    area("fill", center + Vector((-radius * 1.5, -radius * 0.8, radius * 0.6)), radius * radius * 3, radius * 3, center)
-    area("rim", center + Vector((0, radius * 1.6, radius * 1.0)), radius * radius * 9, radius * 1.4, center)
+    bg.inputs[0].default_value = (*wc, 1.0); bg.inputs[1].default_value = ws
+    area("key", center + Vector((radius, -radius * 1.3, radius * 1.7)), radius * radius * kE, radius * 2.4, center)
+    area("fill", center + Vector((-radius * 1.5, -radius * 0.8, radius * 0.6)), radius * radius * fE, radius * 3, center)
+    area("rim", center + Vector((0, radius * 1.6, radius * 1.0)), radius * radius * rE, radius * 1.4, center)
     bpy.ops.mesh.primitive_plane_add(size=radius * 40, location=(center.x, center.y, lo.z - radius * 0.02))
     bpy.context.active_object.is_shadow_catcher = True
 

@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+
+# Local Claude / editor config (not for publication)
+.claude/
+
+# KiCad scratch
+*-drc.rpt
+*.kicad_pcb-bak
+
+# OS
+.DS_Store
